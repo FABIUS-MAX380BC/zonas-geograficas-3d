@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <title>Zonas Geográficas 3D</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; img-src 'self' data: blob: https://*.basemaps.cartocdn.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://server.arcgisonline.com https://services.arcgisonline.com; connect-src 'self' data: blob: https://*.basemaps.cartocdn.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://server.arcgisonline.com https://services.arcgisonline.com; font-src 'self' data:">
+  <link rel="stylesheet" href="vendor/cesium/Widgets/widgets.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="img/icon.png" alt="" class="logo">
+      <div>
+        <h1 data-i18n="appName">Zonas Geográficas 3D</h1>
+        <div class="sub" data-i18n="appSub"></div>
+      </div>
+    </div>
+    <div class="update-box" id="updateBox">
+      <div class="upd-line"><span data-i18n="lastUpdate"></span>: <strong id="lastUpdate">—</strong></div>
+      <div class="upd-line small"><span data-i18n="nextUpdate"></span>: <span id="nextUpdate">—</span> · <span id="featureCount">—</span></div>
+    </div>
+    <button class="btn btn-light" id="btnUpdate"><span class="ico">⟳</span> <span data-i18n="updateNow"></span></button>
+    <div class="lang-switch" role="group">
+      <button data-lang="pt" class="active">PT</button>
+      <button data-lang="en">EN</button>
+    </div>
+    <button class="icon-btn" id="btnSettings" data-i18n-title="settings">⚙</button>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar" id="sidebar">
+      <!-- Mapa -->
+      <details class="panel" open>
+        <summary data-i18n="secMap"></summary>
+        <div class="row">
+          <label data-i18n="basemap"></label>
+          <select id="basemap">
+            <option value="carto-voyager" data-i18n="bmVoyager"></option>
+            <option value="carto-dark" data-i18n="bmDark"></option>
+            <option value="osm" data-i18n="bmOsm"></option>
+            <option value="esri-sat" data-i18n="bmSat"></option>
+            <option value="offline" data-i18n="bmOffline"></option>
+          </select>
+        </div>
+        <div class="row">
+          <label data-i18n="colorMode"></label>
+          <select id="colorMode">
+            <option value="type" data-i18n="colorType"></option>
+            <option value="orig" data-i18n="colorOrig"></option>
+          </select>
+        </div>
+        <div class="row">
+          <label><span data-i18n="vertScale"></span> <output id="vsOut">1×</output></label>
+          <input type="range" id="vertScale" min="1" max="10" step="0.5" value="1">
+        </div>
+        <div class="row">
+          <label><span data-i18n="opacity"></span> <output id="opOut">45%</output></label>
+          <input type="range" id="opacity" min="10" max="90" step="5" value="45">
+        </div>
+        <div class="btn-row">
+          <button class="chip" data-go="mainland" data-i18n="goMainland"></button>
+          <button class="chip" data-go="madeira" data-i18n="goMadeira"></button>
+          <button class="chip" data-go="azores" data-i18n="goAzores"></button>
+          <button class="chip" id="mode2d" data-i18n="view2d"></button>
+          <button class="chip" id="mode3d" data-i18n="view3d"></button>
+        </div>
+      </details>
+
+      <!-- Altitude -->
+      <details class="panel" open>
+        <summary data-i18n="secAlt"></summary>
+        <div class="dual">
+          <div class="dual-track"><div class="dual-fill" id="altFill"></div></div>
+          <input type="range" id="altMinR" min="0" max="1000" step="1" value="0">
+          <input type="range" id="altMaxR" min="0" max="1000" step="1" value="1000">
+        </div>
+        <div class="grid2">
+          <label><span data-i18n="altMin"></span> (m)<input type="number" id="altMin" min="0" step="10" value="0"></label>
+          <label><span data-i18n="altMax"></span> (m)<input type="number" id="altMax" min="0" step="10" value="15300"></label>
+        </div>
+        <div class="btn-row">
+          <button class="chip" data-alt="0,120">0–120 m</button>
+          <button class="chip" data-alt="0,500">0–500 m</button>
+          <button class="chip" data-alt="0,1500">0–1500 m</button>
+          <button class="chip" data-alt="all" data-i18n="altAll"></button>
+        </div>
+        <label class="check"><input type="checkbox" id="altSlice" checked> <span data-i18n="altSlice"></span></label>
+        <p class="hint" data-i18n="altHint"></p>
+      </details>
+
+      <!-- Tipos -->
+      <details class="panel" open>
+        <summary data-i18n="secTypes"></summary>
+        <div class="mini-actions"><a href="#" data-allnone="types" data-v="1" data-i18n="all"></a> · <a href="#" data-allnone="types" data-v="0" data-i18n="none"></a></div>
+        <div id="typeList" class="check-list"></div>
+        <h4 data-i18n="secReasons"></h4>
+        <div class="mini-actions"><a href="#" data-allnone="reasons" data-v="1" data-i18n="all"></a> · <a href="#" data-allnone="reasons" data-v="0" data-i18n="none"></a></div>
+        <div id="reasonList" class="check-list"></div>
+        <h4 data-i18n="secRegions"></h4>
+        <div id="regionList" class="check-list"></div>
+      </details>
+
+      <!-- Atividade -->
+      <details class="panel" open>
+        <summary data-i18n="secActivity"></summary>
+        <label class="check"><input type="radio" name="actMode" value="all" checked> <span data-i18n="actAll"></span></label>
+        <label class="check"><input type="radio" name="actMode" value="filter"> <span data-i18n="actFilter"></span></label>
+        <div id="actControls" class="disabled-box">
+          <div class="row"><label data-i18n="date"></label><input type="date" id="actDate"></div>
+          <div class="btn-row" id="periodChips">
+            <button class="chip" data-period="now" data-i18n="pNow"></button>
+            <button class="chip" data-period="night"><span data-i18n="pNight"></span> <small>00–06</small></button>
+            <button class="chip" data-period="morning"><span data-i18n="pMorning"></span> <small>06–12</small></button>
+            <button class="chip" data-period="afternoon"><span data-i18n="pAfternoon"></span> <small>12–18</small></button>
+            <button class="chip" data-period="evening"><span data-i18n="pEvening"></span> <small>18–24</small></button>
+            <button class="chip" data-period="day" data-i18n="pDay"></button>
+          </div>
+          <div class="grid2">
+            <label><span data-i18n="from"></span><input type="time" id="actFrom" value="08:00"></label>
+            <label><span data-i18n="to"></span><input type="time" id="actTo" value="12:00"></label>
+          </div>
+          <div class="time-line" id="timeLine" title="00h — 24h"><div class="tl-sel" id="tlSel"></div><div class="tl-now" id="tlNow"></div></div>
+          <div class="row"><label data-i18n="inactive"></label>
+            <select id="inactiveMode">
+              <option value="dim" data-i18n="inactiveDim"></option>
+              <option value="hide" data-i18n="inactiveHide"></option>
+            </select>
+          </div>
+          <div class="act-count" id="actCount"></div>
+        </div>
+        <p class="hint" data-i18n="actHint"></p>
+      </details>
+
+      <!-- Recorte -->
+      <details class="panel" open>
+        <summary data-i18n="secClip"></summary>
+        <p class="hint" data-i18n="clipIntro"></p>
+        <div class="btn-row">
+          <button class="chip" data-draw="rect">▭ <span data-i18n="clipRect"></span></button>
+          <button class="chip" data-draw="poly">⬠ <span data-i18n="clipPoly"></span></button>
+          <button class="chip" data-draw="circle">◯ <span data-i18n="clipCircle"></span></button>
+          <button class="chip" data-draw="view">⛶ <span data-i18n="clipView"></span></button>
+        </div>
+        <details class="sub-panel">
+          <summary data-i18n="clipCoords"></summary>
+          <div class="grid2">
+            <label><span data-i18n="latMin"></span><input type="number" id="cLatMin" step="0.01" value="38.6"></label>
+            <label><span data-i18n="latMax"></span><input type="number" id="cLatMax" step="0.01" value="38.9"></label>
+            <label><span data-i18n="lonMin"></span><input type="number" id="cLonMin" step="0.01" value="-9.4"></label>
+            <label><span data-i18n="lonMax"></span><input type="number" id="cLonMax" step="0.01" value="-9.0"></label>
+          </div>
+          <button class="btn btn-sm" id="applyBbox" data-i18n="apply"></button>
+        </details>
+        <details class="sub-panel">
+          <summary data-i18n="clipPoint"></summary>
+          <div class="grid3">
+            <label><span data-i18n="lat"></span><input type="number" id="pLat" step="0.001" value="41.15"></label>
+            <label><span data-i18n="lon"></span><input type="number" id="pLon" step="0.001" value="-8.61"></label>
+            <label><span data-i18n="radiusKm"></span><input type="number" id="pRad" step="1" min="0.1" value="10"></label>
+          </div>
+          <button class="btn btn-sm" id="applyPoint" data-i18n="apply"></button>
+        </details>
+        <label class="check"><input type="checkbox" id="clipFiltered"> <span data-i18n="clipOnlyFiltered"></span></label>
+        <div id="clipResult" class="clip-result hidden">
+          <div><strong id="clipCount">0</strong> <span data-i18n="clipResult"></span></div>
+          <ul id="clipList" class="zone-list small"></ul>
+          <div class="btn-row">
+            <button class="btn" id="clipDownload">⭳ <span data-i18n="clipDownload"></span></button>
+            <button class="btn btn-ghost" id="clipClear" data-i18n="clipClear"></button>
+          </div>
+        </div>
+        <button class="btn btn-ghost full" id="fullDownload">⭳ <span data-i18n="fullDownload"></span></button>
+      </details>
+
+      <!-- Pesquisa -->
+      <details class="panel" open>
+        <summary data-i18n="secSearch"></summary>
+        <input type="search" id="search" data-i18n-ph="searchPh">
+        <ul id="zoneList" class="zone-list"></ul>
+      </details>
+    </aside>
+
+    <section class="map-wrap">
+      <div id="cesium"></div>
+      <div class="draw-hint hidden" id="drawHint"></div>
+      <div class="legend" id="legend"></div>
+      <div class="toast hidden" id="toast"></div>
+    </section>
+
+    <aside class="info hidden" id="info">
+      <div class="info-head">
+        <h2 data-i18n="info"></h2>
+        <button class="icon-btn" id="infoClose" data-i18n-title="close">✕</button>
+      </div>
+      <div class="info-tabs" id="infoTabs"></div>
+      <div class="info-body" id="infoBody"></div>
+    </aside>
+  </main>
+
+  <footer class="statusbar">
+    <span id="stVisible">—</span>
+    <span id="stCoords">—</span>
+    <span class="grow"></span>
+    <span><span data-i18n="source"></span>: ANAC · dnt.anac.pt (ED-318)</span>
+  </footer>
+
+  <!-- Definições -->
+  <div class="modal hidden" id="settingsModal">
+    <div class="modal-card">
+      <div class="info-head"><h2 data-i18n="settings"></h2><button class="icon-btn" data-close-modal>✕</button></div>
+      <div class="modal-body">
+        <div class="row"><label data-i18n="setLang"></label>
+          <select id="setLang"><option value="pt">Português</option><option value="en">English</option></select>
+        </div>
+        <label class="check"><input type="checkbox" id="setTray"> <span data-i18n="setTray"></span></label>
+        <label class="check"><input type="checkbox" id="setAutostart"> <span data-i18n="setAutostart"></span></label>
+        <div class="setting-block">
+          <h4 data-i18n="setTask"></h4>
+          <p class="hint" data-i18n="setTaskDesc"></p>
+          <div class="task-status" id="taskStatus">—</div>
+          <div class="btn-row">
+            <button class="btn btn-sm" id="taskRegister" data-i18n="taskRegister"></button>
+            <button class="btn btn-sm btn-ghost" id="taskRemove" data-i18n="taskRemove"></button>
+          </div>
+        </div>
+        <div class="setting-block">
+          <div><span data-i18n="source"></span>: <a href="#" id="srcLink">https://dnt.anac.pt/index.php?action=download-json</a></div>
+          <div id="updError" class="err"></div>
+          <button class="btn btn-sm btn-ghost" id="openData" data-i18n="openData"></button>
+          <div class="hint"><span data-i18n="version"></span> <span id="appVersion"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/cesium/Cesium.js"></script>
+  <script src="vendor/turf.min.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/ed318.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

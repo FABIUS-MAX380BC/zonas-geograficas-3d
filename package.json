@@ -1,0 +1,65 @@
+{
+  "name": "zonas-geograficas-3d",
+  "productName": "Zonas Geográficas 3D",
+  "version": "1.0.0",
+  "description": "Visualizador 3D das zonas geográficas UAS de Portugal (ED-318, ANAC)",
+  "main": "src/main.js",
+  "author": "Zonas Geográficas 3D",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "vendor": "node scripts/copy-vendor.js",
+    "dist:win": "bash scripts/build-win.sh"
+  },
+  "devDependencies": {
+    "@turf/turf": "^7.5.1",
+    "cesium": "1.136",
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0",
+    "suncalc": "^2.1.4"
+  },
+  "build": {
+    "appId": "pt.zonasgeograficas3d.app",
+    "productName": "Zonas Geográficas 3D",
+    "executableName": "ZonasGeograficas3D",
+    "asar": true,
+    "files": [
+      "src/**/*",
+      "data/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Zonas Geográficas 3D",
+      "artifactName": "ZonasGeograficas3D-Setup-${version}.${ext}",
+      "installerLanguages": [
+        "pt_PT",
+        "en_US"
+      ],
+      "language": "2070",
+      "multiLanguageInstaller": true
+    },
+    "portable": {
+      "artifactName": "ZonasGeograficas3D-Portable-${version}.${ext}"
+    }
+  }
+}
